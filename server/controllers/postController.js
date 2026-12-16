@@ -1,14 +1,13 @@
-const fs = require('fs');
-const path = require('path');
 const User = require('../models/User');
 const Post = require('../models/Post');
 const Comment = require('../models/Comment');
 const asyncHandler = require('../utils/asyncHandler');
+const { saveFile, removeFile } = require('../utils/storage');
 
 const PAGE_SIZE = 10;
 
 const format = (p, uid) => {
-  const { likes, ...rest } = p;
+  const { likes, mediaPublicId, ...rest } = p;
   return {
     ...rest,
     likesCount: likes.length,
@@ -35,12 +34,15 @@ exports.createPost = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Add a video, a photo or some text to post' });
   }
   let mediaUrl = '';
+  let mediaPublicId = '';
   let mediaType = 'none';
   if (req.file) {
-    mediaUrl = `/uploads/${req.file.filename}`;
+    const saved = await saveFile(req.file, { folder: 'posts' });
+    mediaUrl = saved.url;
+    mediaPublicId = saved.publicId;
     mediaType = req.file.mimetype.startsWith('video/') ? 'video' : 'image';
   }
-  const post = await Post.create({ user: req.user._id, caption, mediaUrl, mediaType });
+  const post = await Post.create({ user: req.user._id, caption, mediaUrl, mediaPublicId, mediaType });
   const populated = await Post.findById(post._id).populate('user', 'username fullName avatar').lean();
   res.status(201).json({ post: format(populated, req.user._id) });
 });
@@ -78,10 +80,7 @@ exports.deletePost = asyncHandler(async (req, res) => {
   if (String(post.user) !== String(req.user._id)) {
     return res.status(403).json({ message: 'You can only delete your own posts' });
   }
-  if (post.mediaUrl) {
-    const file = path.join(__dirname, '..', post.mediaUrl);
-    fs.unlink(file, () => {});
-  }
+  await removeFile({ url: post.mediaUrl, publicId: post.mediaPublicId, type: post.mediaType });
   await Comment.deleteMany({ post: post._id });
   await post.deleteOne();
   res.json({ message: 'Post deleted' });

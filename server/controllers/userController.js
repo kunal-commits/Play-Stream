@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Post = require('../models/Post');
 const asyncHandler = require('../utils/asyncHandler');
+const { saveFile, removeFile } = require('../utils/storage');
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -31,7 +32,13 @@ exports.updateProfile = asyncHandler(async (req, res) => {
   const user = req.user;
   if (fullName !== undefined) user.fullName = fullName;
   if (bio !== undefined) user.bio = bio;
-  if (req.file) user.avatar = `/uploads/${req.file.filename}`;
+    if (req.file) {
+    const old = { url: user.avatar, publicId: user.avatarPublicId, type: 'image' };
+    const saved = await saveFile(req.file, { folder: 'avatars', kind: 'avatar' });
+    user.avatar = saved.url;
+    user.avatarPublicId = saved.publicId;
+    await removeFile(old);
+  }
   await user.save();
   res.json({
     user: {

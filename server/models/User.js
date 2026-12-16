@@ -23,6 +23,7 @@ const userSchema = new mongoose.Schema(
     fullName: { type: String, trim: true, maxlength: 50, default: '' },
     bio: { type: String, trim: true, maxlength: 160, default: '' },
     avatar: { type: String, default: '' },
+    avatarPublicId: { type: String, default: '' },
     followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
     following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   },
