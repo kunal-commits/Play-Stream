@@ -7,8 +7,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': 'http://localhost:5000',
-      '/uploads': 'http://localhost:5000',
+      '/api': 'https://play-stream-0h3m.onrender.com',
+      '/uploads': 'https://play-stream-0h3m.onrender.com',
     },
   },
 });
