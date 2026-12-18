@@ -40,8 +40,18 @@ exports.saveFile = async (file, { folder = 'posts', kind } = {}) => {
       : await cloudinary.uploader.upload(file.path, options);
 
     // f_auto,q_auto lets Cloudinary pick the best format and quality for each browser
-    const url =
-      kind === 'avatar' ? result.secure_url : result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+        let url = result.secure_url;
+    if (kind !== 'avatar') {
+      if (isVideo) {
+        // .mov / HEVC files don't play in most browsers, so convert anything that isn't mp4
+        if (result.format !== 'mp4') {
+          url = url.replace('/upload/', '/upload/f_mp4,vc_h264/').replace(/\.[a-z0-9]+$/i, '.mp4');
+        }
+      } else {
+        url = url.replace('/upload/', '/upload/f_auto,q_auto/');
+      }
+    }
+
     return { url, publicId: result.public_id };
   } catch (err) {
     console.error('Cloudinary upload failed:', err.message || err);

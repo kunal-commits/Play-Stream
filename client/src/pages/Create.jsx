@@ -46,6 +46,12 @@ export default function Create() {
           setPreview(url);
         }
       };
+            probe.onerror = () => {
+        setFile(f);
+        setPreview(url);
+        setError("Couldn't check this video's length in your browser. You can still try posting it.");
+      };
+      probe.src = url;
       probe.src = url;
     } else {
       setFile(f);
