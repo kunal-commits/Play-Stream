@@ -37,10 +37,21 @@ exports.saveFile = async (file, { folder = 'posts', kind } = {}) => {
   try {
     // Plain upload handles files up to our 100 MB limit, videos included
     const result = await cloudinary.uploader.upload(file.path, options);
-   
+
+    let url = result.secure_url;
+    if (kind !== 'avatar') {
+      if (isVideo) {
+        // .mov / HEVC files don't play in most browsers, so convert anything that isn't mp4
+        if (result.format !== 'mp4') {
+          url = url.replace('/upload/', '/upload/f_mp4,vc_h264/').replace(/\.[a-z0-9]+$/i, '.mp4');
+        }
+      } else {
+        url = url.replace('/upload/', '/upload/f_auto,q_auto/');
+      }
+    }
 
     return { url, publicId: result.public_id };
-    } catch (err) {
+  } catch (err) {
     const detail = err?.message || err?.error?.message || String(err);
     console.error('Cloudinary upload failed:', detail);
     const e = new Error(`Upload failed: ${detail}`);
