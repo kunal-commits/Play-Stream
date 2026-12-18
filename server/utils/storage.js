@@ -35,27 +35,15 @@ exports.saveFile = async (file, { folder = 'posts', kind } = {}) => {
   }
 
   try {
-    const result = isVideo
-      ? await cloudinary.uploader.upload_large(file.path, { ...options, chunk_size: 6000000 })
-      : await cloudinary.uploader.upload(file.path, options);
-
-    // f_auto,q_auto lets Cloudinary pick the best format and quality for each browser
-        let url = result.secure_url;
-    if (kind !== 'avatar') {
-      if (isVideo) {
-        // .mov / HEVC files don't play in most browsers, so convert anything that isn't mp4
-        if (result.format !== 'mp4') {
-          url = url.replace('/upload/', '/upload/f_mp4,vc_h264/').replace(/\.[a-z0-9]+$/i, '.mp4');
-        }
-      } else {
-        url = url.replace('/upload/', '/upload/f_auto,q_auto/');
-      }
-    }
+    // Plain upload handles files up to our 100 MB limit, videos included
+    const result = await cloudinary.uploader.upload(file.path, options);
+   
 
     return { url, publicId: result.public_id };
-  } catch (err) {
-    console.error('Cloudinary upload failed:', err.message || err);
-    const e = new Error('Upload failed. Please try again.');
+    } catch (err) {
+    const detail = err?.message || err?.error?.message || String(err);
+    console.error('Cloudinary upload failed:', detail);
+    const e = new Error(`Upload failed: ${detail}`);
     e.status = 502;
     throw e;
   } finally {
